@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="AU Redundancy & ETP Calc — Australian Fair Work NES redundancy pay weeks and ATO FY 2025-26 genuine redundancy tax-free limit & ETP calculator.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AU Redundancy & ETP Calc">
+  <meta property="og:description" content="Calculate Australian Fair Work NES redundancy weeks, small business exemption, ATO FY 2025-26 tax-free limit, and ETP tax offline.">
+  <title>AU Redundancy &amp; ETP Calc</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">AU Redundancy &amp; ETP Calc</strong>
+          <span class="region-badge" data-text="regionBadge">AU Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Estimated net redundancy payout</span>
+        <span id="statusPill" class="status-pill" data-status="tax-free">100% Tax-free</span>
+      </div>
+      <div class="hero-metric">
+        <output id="netPayoutValue" dir="ltr">$0</output>
+        <span id="weeksSub" class="sub-metric"></span>
+      </div>
+      <div class="hero-foot">
+        <span class="foot-item">
+          <span class="muted" data-text="taxFreeLimitLabel">ATO tax-free limit (FY 2025–26)</span>
+          <strong id="taxFreeLimitVal" class="num" dir="ltr">$0</strong>
+        </span>
+        <span class="foot-item foot-right">
+          <span class="muted" data-text="grossLabel">Gross payout</span>
+          <strong id="grossPayoutVal" class="num" dir="ltr">$0</strong>
+        </span>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <span class="label" data-text="employerSizeLabel">Employer headcount</span>
+        <div class="mode-row" role="group">
+          <button type="button" class="mode-btn" data-size="15plus" data-text="size15Plus">15+ employees (NES applies)</button>
+          <button type="button" class="mode-btn" data-size="under15" data-text="sizeUnder15">&lt;15 employees (Small business exempt)</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label-row">
+          <label for="years" class="label" data-text="yearsLabel">Complete years of service</label>
+          <strong id="yearsBadge" class="num accent-text" dir="ltr">5 yrs · 10 wks</strong>
+        </div>
+        <div class="stepper">
+          <button id="yearsDown" type="button" aria-label="-1 year">−1</button>
+          <input id="years" type="number" inputmode="numeric" min="0" max="40" step="1" value="5">
+          <button id="yearsUp" type="button" aria-label="+1 year">+1</button>
+        </div>
+        <input id="yearsRange" type="range" min="0" max="20" step="1" value="5" aria-label="Complete years of service slider">
+        <small id="yearsNote" class="muted"></small>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <div class="label-row">
+            <label for="payAmount" class="label" data-text="payLabel">Base ordinary pay (AUD)</label>
+            <div class="mini-pills" role="group" aria-label="Pay input unit">
+              <button type="button" class="mini-pill" data-pay-mode="annual" data-text="payModeAnnual">Annual</button>
+              <button type="button" class="mini-pill" data-pay-mode="weekly" data-text="payModeWeekly">Weekly</button>
+            </div>
+          </div>
+          <div class="stepper">
+            <button id="payDown" type="button" aria-label="Decrease pay">−5k</button>
+            <input id="payAmount" type="number" inputmode="numeric" min="200" max="1000000" step="100" value="95000">
+            <button id="payUp" type="button" aria-label="Increase pay">+5k</button>
+          </div>
+          <small id="payEquiv" class="muted num"></small>
+        </div>
+
+        <div class="field">
+          <label for="extraSeverance" class="label" data-text="extraLabel">Extra severance / top-up (AUD)</label>
+          <div class="stepper">
+            <button id="extraDown" type="button" aria-label="-$5,000">−5k</button>
+            <input id="extraSeverance" type="number" inputmode="numeric" min="0" max="1000000" step="500" value="0">
+            <button id="extraUp" type="button" aria-label="+$5,000">+5k</button>
+          </div>
+          <small class="muted" data-text="extraNote">Optional employer ex-gratia or above-NES redundancy amount.</small>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" data-text="ageLabel">ETP tax rate (excess over tax-free limit)</span>
+        <div class="mode-row" role="group">
+          <button type="button" class="mode-btn" data-age="under60" data-text="ageUnder60">Under preservation age (&lt;60) · 32%</button>
+          <button type="button" class="mode-btn" data-age="60plus" data-text="age60Plus">Preservation age 60+ · 17%</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">Fair Work NES Weeks by Service Year (tap bar)</h2>
+        <span class="muted" data-text="chartHint">10+ yrs steps down to 12w</span>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="nesChart" viewBox="0 0 640 192" role="img" aria-label="Fair Work NES redundancy pay weeks chart"></svg>
+      </div>
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="bdGross">Gross redundancy</span>
+          <strong id="bdGross" class="num" dir="ltr">$0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdTaxFree">Tax-free portion</span>
+          <strong id="bdTaxFree" class="num accent-text" dir="ltr">$0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdEtpTaxable">Taxable ETP excess</span>
+          <strong id="bdEtpTaxable" class="num" dir="ltr">$0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdEtpTax">Est. ETP tax withheld</span>
+          <strong id="bdEtpTax" class="num" dir="ltr">$0</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Official Constants (AU)</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="au-redundancy-pay.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=au-redundancy-pay&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>

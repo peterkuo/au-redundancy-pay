@@ -48,3 +48,11 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs au-redundancy-pay
 ## 已知限制與下一步
 - 本工具僅試算 NES 法定資遣費與超額 ETP 預扣稅；未休年假／長假（LSL）、代通知金（Payment in lieu of notice）及特定 Modern Award / EA 加給需依個人契約另行確認。
 - 待 GH 發布員統一建倉上線後，未來轉正（移除 `Beta`）前再補跑 5 角色黑盒假人驗貨（Persona QA）與實機 Safari / Chrome 安裝測試。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T19:34:25.095Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/au-redundancy-pay（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/au-redundancy-pay/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs au-redundancy-pay --sync --queue` 投遞至 `webApps` 待合批收錄。

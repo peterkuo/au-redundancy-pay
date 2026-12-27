@@ -1,0 +1,1471 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="AU Redundancy & ETP Calc — Australian Fair Work NES redundancy pay weeks and ATO FY 2025-26 genuine redundancy tax-free limit & ETP calculator.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AU Redundancy & ETP Calc">
+  <meta property="og:description" content="Calculate Australian Fair Work NES redundancy weeks, small business exemption, ATO FY 2025-26 tax-free limit, and ETP tax offline.">
+  <title>AU Redundancy &amp; ETP Calc</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #252f28;
+  --muted: #5b665e;
+  --accent: #2f5746;
+  --accent-soft: #e6eee9;
+  --warn: #9a5b13;
+  --warn-soft: #fbf2e1;
+  --danger: #a63429;
+  --danger-soft: #faeae8;
+  --line: #e2e0d5;
+  --soft: #ebe8dd;
+  --radius: 14px;
+  --tap-min: 44px;
+  font: 100%/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+
+/* Keep the backdrop full-bleed and the header below the upper blur. */
+:root { --top-gap: 40px }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px) }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 28px }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 48rem);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title-row strong {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.region-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  user-select: text;
+}
+
+.beta-tag { color: var(--muted); font-weight: 500 }
+.byline { color: var(--muted); opacity: 0.85 }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+button, select, input[type="number"], #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  color: inherit;
+  padding: 8px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.94rem;
+}
+
+button:active { filter: brightness(0.92) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-card { gap: 10px }
+
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.status-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.status-pill[data-status="etp"] { background: var(--warn-soft); color: var(--warn) }
+.status-pill[data-status="exempt"],
+.status-pill[data-status="no-nes"] { background: var(--danger-soft); color: var(--danger) }
+
+.hero-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#netPayoutValue {
+  font-size: clamp(2.1rem, 7vw, 3rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.sub-metric {
+  font-size: 0.94rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+
+.foot-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.num { font-variant-numeric: tabular-nums }
+.muted { color: var(--muted); font-size: 0.84rem }
+.accent-text { color: var(--accent) }
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mode-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mode-btn {
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 8px 10px;
+  min-height: 46px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  line-height: 1.25;
+}
+
+.mode-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.mini-pills {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.mini-pill {
+  min-width: 56px;
+  min-height: 38px;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: 9px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.mini-pill[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.num-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.stepper button {
+  min-width: 50px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  background: var(--soft);
+}
+
+.stepper input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: text;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chart-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.svg-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+#nesChart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+#nesChart [data-year-bar] {
+  cursor: pointer;
+}
+
+.breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bd-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 2px;
+}
+
+.bd-cell span {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.bd-cell strong {
+  font-size: 0.92rem;
+}
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  flex: 1 1 12rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  padding: 8px 14px;
+}
+
+.btn-ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 600px) {
+  .mode-row { grid-template-columns: 1fr }
+  .num-grid { grid-template-columns: 1fr }
+  .breakdown-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .mini-pill { min-height: 44px }
+}
+
+/* Help dialog & template update/history/footer rules */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d }
+dialog form { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+h2 { margin: 0 }
+h3 { margin: 1rem 0 .25rem; font-size: 1rem }
+p { margin-top: .25rem }
+
+#share {
+  display: block;
+  width: 100%;
+  margin-top: .75rem;
+  margin-bottom: .75rem;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.help-section {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: .92rem }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center }
+footer a, summary { color: var(--accent); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+
+#update[hidden] { display: none }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; margin-top: 12px }
+#update:disabled { opacity: .6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem }
+#offline { overflow-wrap: anywhere }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line, #d3d3c9); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5 }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line, #d3d3c9); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--muted) }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+#pastVersions a:active { opacity: .72 }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1 }
+#toast.has-action { pointer-events: auto }
+#undoBtn[hidden] { display: none }
+#undoBtn {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">AU Redundancy &amp; ETP Calc</strong>
+          <span class="region-badge" data-text="regionBadge">AU Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Estimated net redundancy payout</span>
+        <span id="statusPill" class="status-pill" data-status="tax-free">100% Tax-free</span>
+      </div>
+      <div class="hero-metric">
+        <output id="netPayoutValue" dir="ltr">$0</output>
+        <span id="weeksSub" class="sub-metric"></span>
+      </div>
+      <div class="hero-foot">
+        <span class="foot-item">
+          <span class="muted" data-text="taxFreeLimitLabel">ATO tax-free limit (FY 2025–26)</span>
+          <strong id="taxFreeLimitVal" class="num" dir="ltr">$0</strong>
+        </span>
+        <span class="foot-item foot-right">
+          <span class="muted" data-text="grossLabel">Gross payout</span>
+          <strong id="grossPayoutVal" class="num" dir="ltr">$0</strong>
+        </span>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <span class="label" data-text="employerSizeLabel">Employer headcount</span>
+        <div class="mode-row" role="group">
+          <button type="button" class="mode-btn" data-size="15plus" data-text="size15Plus">15+ employees (NES applies)</button>
+          <button type="button" class="mode-btn" data-size="under15" data-text="sizeUnder15">&lt;15 employees (Small business exempt)</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label-row">
+          <label for="years" class="label" data-text="yearsLabel">Complete years of service</label>
+          <strong id="yearsBadge" class="num accent-text" dir="ltr">5 yrs · 10 wks</strong>
+        </div>
+        <div class="stepper">
+          <button id="yearsDown" type="button" aria-label="-1 year">−1</button>
+          <input id="years" type="number" inputmode="numeric" min="0" max="40" step="1" value="5">
+          <button id="yearsUp" type="button" aria-label="+1 year">+1</button>
+        </div>
+        <input id="yearsRange" type="range" min="0" max="20" step="1" value="5" aria-label="Complete years of service slider">
+        <small id="yearsNote" class="muted"></small>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <div class="label-row">
+            <label for="payAmount" class="label" data-text="payLabel">Base ordinary pay (AUD)</label>
+            <div class="mini-pills" role="group" aria-label="Pay input unit">
+              <button type="button" class="mini-pill" data-pay-mode="annual" data-text="payModeAnnual">Annual</button>
+              <button type="button" class="mini-pill" data-pay-mode="weekly" data-text="payModeWeekly">Weekly</button>
+            </div>
+          </div>
+          <div class="stepper">
+            <button id="payDown" type="button" aria-label="Decrease pay">−5k</button>
+            <input id="payAmount" type="number" inputmode="numeric" min="200" max="1000000" step="100" value="95000">
+            <button id="payUp" type="button" aria-label="Increase pay">+5k</button>
+          </div>
+          <small id="payEquiv" class="muted num"></small>
+        </div>
+
+        <div class="field">
+          <label for="extraSeverance" class="label" data-text="extraLabel">Extra severance / top-up (AUD)</label>
+          <div class="stepper">
+            <button id="extraDown" type="button" aria-label="-$5,000">−5k</button>
+            <input id="extraSeverance" type="number" inputmode="numeric" min="0" max="1000000" step="500" value="0">
+            <button id="extraUp" type="button" aria-label="+$5,000">+5k</button>
+          </div>
+          <small class="muted" data-text="extraNote">Optional employer ex-gratia or above-NES redundancy amount.</small>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" data-text="ageLabel">ETP tax rate (excess over tax-free limit)</span>
+        <div class="mode-row" role="group">
+          <button type="button" class="mode-btn" data-age="under60" data-text="ageUnder60">Under preservation age (&lt;60) · 32%</button>
+          <button type="button" class="mode-btn" data-age="60plus" data-text="age60Plus">Preservation age 60+ · 17%</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">Fair Work NES Weeks by Service Year (tap bar)</h2>
+        <span class="muted" data-text="chartHint">10+ yrs steps down to 12w</span>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="nesChart" viewBox="0 0 640 192" role="img" aria-label="Fair Work NES redundancy pay weeks chart"></svg>
+      </div>
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="bdGross">Gross redundancy</span>
+          <strong id="bdGross" class="num" dir="ltr">$0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdTaxFree">Tax-free portion</span>
+          <strong id="bdTaxFree" class="num accent-text" dir="ltr">$0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdEtpTaxable">Taxable ETP excess</span>
+          <strong id="bdEtpTaxable" class="num" dir="ltr">$0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdEtpTax">Est. ETP tax withheld</span>
+          <strong id="bdEtpTax" class="num" dir="ltr">$0</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Official Constants (AU)</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=au-redundancy-pay&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class Australia-specific app: UI supports English (en) only.
+// Unsupported primary browser languages fall back to English per webapp-kit/languages.md.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "AU Redundancy & ETP Calc",
+    "regionBadge": "AU Only",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & Rules",
+    "close": "Close",
+    "share": "Share",
+    "shareCopied": "Link copied.",
+    "shareFailed": "Unable to share or copy the link.",
+    "heroLabel": "Estimated net redundancy payout",
+    "statusTaxFree": "100% Tax-free",
+    "statusEtp": "Partly ETP taxed",
+    "statusExempt": "Small business exempt (<15)",
+    "statusNoNes": "< 1 yr service (0 NES wks)",
+    "weeksSub": "{w} weeks NES statutory pay",
+    "weeksSubExempt": "0 weeks NES (small business <15 staff)",
+    "weeksSubUnder1": "0 weeks NES (under 1 year service)",
+    "taxFreeLimitLabel": "ATO tax-free limit (FY 2025–26)",
+    "grossLabel": "Gross payout",
+    "employerSizeLabel": "Employer headcount",
+    "size15Plus": "15+ employees (NES applies)",
+    "sizeUnder15": "<15 employees (Small business exempt)",
+    "yearsLabel": "Complete years of service",
+    "yearsNoteStandard": "NES redundancy pay applies from 1+ completed year of continuous service.",
+    "yearsNote10Plus": "10+ years drops to 12 weeks under NES (Long Service Leave usually applies).",
+    "yearsNoteUnder1": "Under 1 year of continuous service has 0 weeks statutory NES redundancy pay.",
+    "yearsNoteSmallBiz": "Small business (<15 staff) is generally NES-exempt unless a modern award/EA specifies otherwise.",
+    "payLabel": "Base ordinary pay (AUD)",
+    "payModeAnnual": "Annual",
+    "payModeWeekly": "Weekly",
+    "payEquivWeekly": "= {amt} / week (÷ 52)",
+    "payEquivAnnual": "= {amt} / year (× 52)",
+    "extraLabel": "Extra severance / top-up (AUD)",
+    "extraNote": "Optional employer ex-gratia or above-NES redundancy amount.",
+    "ageLabel": "ETP tax rate (excess over tax-free limit)",
+    "ageUnder60": "Under preservation age (<60) · 32%",
+    "age60Plus": "Preservation age 60+ · 17%",
+    "chartTitle": "Fair Work NES Weeks by Service Year (tap bar)",
+    "chartHint": "10+ yrs steps down to 12w",
+    "bdGross": "Gross redundancy",
+    "bdTaxFree": "Tax-free portion",
+    "bdEtpTaxable": "Taxable ETP excess",
+    "bdEtpTax": "Est. ETP tax withheld",
+    "copySummary": "Copy summary",
+    "reset": "Reset",
+    "copied": "Summary copied to clipboard.",
+    "copyFallback": "Copy failed. Please select and copy from screen.",
+    "resetDone": "Inputs reset.",
+    "undo": "Undo",
+    "disclaimerShort": "Local estimate only — not formal legal, tax, or financial advice. AU Fair Work NES & ATO FY 2025–26.",
+    "regionHeading": "Applicable Region & Official Constants (AU)",
+    "regionNotice": "Built strictly for Australian genuine redundancy rules (AU). NES statutory weeks (Fair Work Act 2009 s 119): 1y=4w, 2y=6w, 3y=7w, 4y=8w, 5y=10w, 6y=11w, 7y=13w, 8y=14w, 9y=16w, 10+y=12w; employers with <15 staff are generally exempt (s 121). ATO FY 2025–26 genuine redundancy tax-free limit: $13,100 base + $6,552 per complete year of service. Amounts above the limit are taxed as a life-benefit ETP (cap $260,000: 32% under preservation age 60, 17% at/above 60, 47% over cap, incl. 2% Medicare levy). Local calculation only — not formal legal, tax, or financial advice. Unused leave and notice in lieu may be taxed separately.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "summaryTemplate": "AU Redundancy & ETP Calc (FY 2025–26)\nEmployer: {size} · Service: {years} yrs · NES: {weeks} wks\nGross: {gross} · ATO Tax-Free Limit: {limit}\nTax-Free: {taxFree} · Taxable ETP: {etp} · Est. ETP Tax: {tax}\nEst. Net Payout: {net}\n(Local estimate only — not legal/tax advice)"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Fair Work Act 2009 s 119 NES Redundancy Pay Schedule (weeks by completed years of service)
+const NES_SCHEDULE = Object.freeze([
+  { minYears: 1, label: '1y', weeks: 4 },
+  { minYears: 2, label: '2y', weeks: 6 },
+  { minYears: 3, label: '3y', weeks: 7 },
+  { minYears: 4, label: '4y', weeks: 8 },
+  { minYears: 5, label: '5y', weeks: 10 },
+  { minYears: 6, label: '6y', weeks: 11 },
+  { minYears: 7, label: '7y', weeks: 13 },
+  { minYears: 8, label: '8y', weeks: 14 },
+  { minYears: 9, label: '9y', weeks: 16 },
+  { minYears: 10, label: '10+', weeks: 12 }
+]);
+
+// ATO FY 2025-26 Genuine Redundancy & ETP Statutory Constants (AUD)
+const ATO_FY2526 = Object.freeze({
+  baseAmount: 13100,
+  perYearAmount: 6552,
+  etpCap: 260000,
+  etpRateUnder60: 0.32, // 30% + 2% Medicare levy
+  etpRate60Plus: 0.17,  // 15% + 2% Medicare levy
+  etpRateOverCap: 0.47  // 45% + 2% Medicare levy
+});
+
+function clampNumber(value, min, max, fallback) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function normalizeConfig(raw = {}) {
+  const years = Math.round(clampNumber(raw.years, 0, 40, 5));
+  const payMode = raw.payMode === 'weekly' ? 'weekly' : 'annual';
+  const annualPay = Math.round(clampNumber(raw.annualPay, 10000, 1000000, 95000));
+  const weeklyPay = Math.round(clampNumber(raw.weeklyPay, 200, 20000, Math.round(annualPay / 52)));
+  const extraSeverance = Math.round(clampNumber(raw.extraSeverance, 0, 1000000, 0));
+  const smallBusiness = Boolean(raw.smallBusiness);
+  const ageBand = raw.ageBand === '60plus' ? '60plus' : 'under60';
+  return {
+    schemaVersion: 1,
+    years,
+    payMode,
+    annualPay,
+    weeklyPay,
+    extraSeverance,
+    smallBusiness,
+    ageBand
+  };
+}
+
+/**
+ * Returns NES statutory redundancy pay weeks for completed continuous service years.
+ * Small business employers (< 15 employees) are exempt under Fair Work Act s 121(1)(b).
+ */
+function nesRedundancyWeeks(years, smallBusiness = false) {
+  if (smallBusiness) return 0;
+  const completeYears = Math.max(0, Math.floor(Number(years) || 0));
+  if (completeYears < 1) return 0;
+  for (let i = NES_SCHEDULE.length - 1; i >= 0; i--) {
+    if (completeYears >= NES_SCHEDULE[i].minYears) {
+      return NES_SCHEDULE[i].weeks;
+    }
+  }
+  return 0;
+}
+
+/**
+ * Computes ATO FY 2025-26 genuine redundancy tax-free limit: $13,100 + $6,552 * completeYears.
+ */
+function genuineRedundancyTaxFreeLimit(years) {
+  const completeYears = Math.max(0, Math.floor(Number(years) || 0));
+  return ATO_FY2526.baseAmount + ATO_FY2526.perYearAmount * completeYears;
+}
+
+/**
+ * Calculates full redundancy payout, ATO tax-free portion, ETP taxable excess, and estimated net payout.
+ */
+function calculateRedundancy(rawConfig = {}) {
+  const config = normalizeConfig(rawConfig);
+  const completeYears = config.years;
+  const nesWeeks = nesRedundancyWeeks(completeYears, config.smallBusiness);
+  const effectiveWeeklyPay = config.payMode === 'annual' ? config.annualPay / 52 : config.weeklyPay;
+  const effectiveAnnualPay = config.payMode === 'annual' ? config.annualPay : config.weeklyPay * 52;
+
+  const nesGross = nesWeeks * effectiveWeeklyPay;
+  const grossPayout = nesGross + config.extraSeverance;
+  const taxFreeLimit = genuineRedundancyTaxFreeLimit(completeYears);
+
+  const taxFreePortion = Math.min(grossPayout, taxFreeLimit);
+  const etpTaxable = Math.max(0, grossPayout - taxFreeLimit);
+  const etpUnderCap = Math.min(etpTaxable, ATO_FY2526.etpCap);
+  const etpOverCap = Math.max(0, etpTaxable - ATO_FY2526.etpCap);
+
+  const concessionalRate = config.ageBand === '60plus'
+    ? ATO_FY2526.etpRate60Plus
+    : ATO_FY2526.etpRateUnder60;
+  const etpTax = etpUnderCap * concessionalRate + etpOverCap * ATO_FY2526.etpRateOverCap;
+  const netPayout = grossPayout - etpTax;
+
+  let status = 'tax-free';
+  if (config.smallBusiness && grossPayout === 0) {
+    status = 'exempt';
+  } else if (!config.smallBusiness && completeYears < 1 && grossPayout === 0) {
+    status = 'no-nes';
+  } else if (etpTaxable > 0) {
+    status = 'etp';
+  }
+
+  return {
+    config,
+    completeYears,
+    nesWeeks,
+    effectiveWeeklyPay,
+    effectiveAnnualPay,
+    nesGross,
+    grossPayout,
+    taxFreeLimit,
+    taxFreePortion,
+    etpTaxable,
+    etpUnderCap,
+    etpOverCap,
+    concessionalRate,
+    etpTax,
+    netPayout,
+    status
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    NES_SCHEDULE,
+    ATO_FY2526,
+    normalizeConfig,
+    nesRedundancyWeeks,
+    genuineRedundancyTaxFreeLimit,
+    calculateRedundancy
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'au-redundancy-pay.language';
+const stateKey = 'au-redundancy-pay.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  years: 5,
+  payMode: 'annual',
+  annualPay: 95000,
+  weeklyPay: 1827,
+  extraSeverance: 0,
+  smallBusiness: false,
+  ageBand: 'under60'
+});
+
+let state = loadState();
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('archive:au-redundancy-pay:v001:' + stateKey);
+    if (!raw) return normalizeConfig(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
+    return normalizeConfig(parsed);
+  } catch {
+    return normalizeConfig(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:au-redundancy-pay:v001:' + stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private mode restrictions cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:au-redundancy-pay:v001:' + storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function formatAud(amount) {
+  return '$' + Math.round(amount).toLocaleString('en-AU');
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'au-redundancy-pay', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:au-redundancy-pay:v001:' + storageKey, choice);
+    else localStorage.removeItem('archive:au-redundancy-pay:v001:' + storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+const shareBtn = el('share');
+if (shareBtn) {
+  shareBtn.onclick = async () => {
+    const t = messages[currentLang()];
+    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+    const title = document.title;
+    const summary = url ? `${title} — ${url}` : title;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(url ? { title, text: title, url } : { title, text: title });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(summary);
+        showToast(t.shareCopied);
+        return;
+      } catch {}
+    }
+    try {
+      const area = document.createElement('textarea');
+      area.value = summary;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      showToast(ok ? t.shareCopied : t.shareFailed);
+    } catch {
+      showToast(t.shareFailed);
+    }
+  };
+}
+
+function svgEl(tag, attrs = {}, text = '') {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  if (text) node.textContent = text;
+  return node;
+}
+
+function renderScheduleChart(result) {
+  const svg = el('nesChart');
+  if (!svg) return;
+  const W = 640;
+  const H = 192;
+  const pad = { top: 26, right: 16, bottom: 28, left: 38 };
+  const plotW = W - pad.left - pad.right;
+  const plotH = H - pad.top - pad.bottom;
+  const maxW = 16;
+  const nodes = [];
+
+  for (const w of [0, 4, 8, 12, 16]) {
+    const y = pad.top + (1 - w / maxW) * plotH;
+    nodes.push(svgEl('line', {
+      x1: pad.left, y1: y, x2: W - pad.right, y2: y,
+      stroke: '#e2e0d5', 'stroke-width': 1
+    }));
+    nodes.push(svgEl('text', {
+      x: pad.left - 8, y: y + 4,
+      'text-anchor': 'end', fill: '#5b665e', 'font-size': 11
+    }, w + 'w'));
+  }
+
+  const slotW = plotW / NES_SCHEDULE.length;
+  const barW = Math.min(38, slotW * 0.62);
+  const selectedYear = Math.min(10, result.completeYears);
+
+  NES_SCHEDULE.forEach((row, idx) => {
+    const cx = pad.left + slotW * (idx + 0.5);
+    const barH = (row.weeks / maxW) * plotH;
+    const x = cx - barW / 2;
+    const y = pad.top + plotH - barH;
+    const isActive = !result.config.smallBusiness &&
+      ((row.minYears < 10 && selectedYear === row.minYears) ||
+       (row.minYears === 10 && result.completeYears >= 10));
+
+    const fill = result.config.smallBusiness ? '#dcd8cb' : isActive ? '#2f5746' : '#c9d4cd';
+    const g = svgEl('g', { 'data-year-bar': String(row.minYears) });
+    // Invisible hit target covering full column for effortless tapping
+    g.append(svgEl('rect', {
+      x: pad.left + slotW * idx, y: pad.top, width: slotW, height: plotH + 22,
+      fill: 'transparent'
+    }));
+    g.append(svgEl('rect', {
+      x, y, width: barW, height: barH, rx: 5, fill
+    }));
+    g.append(svgEl('text', {
+      x: cx, y: y - 6, 'text-anchor': 'middle',
+      fill: isActive ? '#2f5746' : '#5b665e',
+      'font-size': isActive ? 12 : 11,
+      'font-weight': isActive ? 700 : 500
+    }, String(row.weeks)));
+    g.append(svgEl('text', {
+      x: cx, y: H - 8, 'text-anchor': 'middle',
+      fill: isActive ? '#252f28' : '#5b665e',
+      'font-size': 11,
+      'font-weight': isActive ? 700 : 500
+    }, row.label));
+    nodes.push(g);
+  });
+
+  svg.replaceChildren(...nodes);
+}
+
+function render() {
+  const t = messages[currentLang()];
+  const res = calculateRedundancy(state);
+  state = res.config;
+
+  const pill = el('statusPill');
+  const statusLabels = {
+    'tax-free': t.statusTaxFree,
+    'etp': t.statusEtp,
+    'exempt': t.statusExempt,
+    'no-nes': t.statusNoNes
+  };
+  pill.dataset.status = res.status;
+  pill.textContent = statusLabels[res.status];
+
+  el('netPayoutValue').textContent = formatAud(res.netPayout);
+  el('weeksSub').textContent = state.smallBusiness
+    ? t.weeksSubExempt
+    : res.completeYears < 1
+      ? t.weeksSubUnder1
+      : t.weeksSub.replace('{w}', String(res.nesWeeks));
+
+  el('taxFreeLimitVal').textContent = formatAud(res.taxFreeLimit);
+  el('grossPayoutVal').textContent = formatAud(res.grossPayout);
+
+  for (const btn of document.querySelectorAll('[data-size]')) {
+    btn.setAttribute('aria-pressed', String((btn.dataset.size === 'under15') === state.smallBusiness));
+  }
+  for (const btn of document.querySelectorAll('[data-pay-mode]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.payMode === state.payMode));
+  }
+  for (const btn of document.querySelectorAll('[data-age]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.age === state.ageBand));
+  }
+
+  el('yearsBadge').textContent = `${state.years} yrs · ${res.nesWeeks} wks`;
+  const yearsInput = el('years');
+  if (document.activeElement !== yearsInput) yearsInput.value = String(state.years);
+  el('yearsRange').value = String(Math.min(20, state.years));
+  el('yearsNote').textContent = state.smallBusiness
+    ? t.yearsNoteSmallBiz
+    : state.years < 1
+      ? t.yearsNoteUnder1
+      : state.years >= 10
+        ? t.yearsNote10Plus
+        : t.yearsNoteStandard;
+
+  const payInput = el('payAmount');
+  if (state.payMode === 'annual') {
+    payInput.min = '10000';
+    payInput.max = '1000000';
+    payInput.step = '500';
+    el('payDown').textContent = '−5k';
+    el('payUp').textContent = '+5k';
+    if (document.activeElement !== payInput) payInput.value = String(state.annualPay);
+    el('payEquiv').textContent = t.payEquivWeekly.replace('{amt}', formatAud(res.effectiveWeeklyPay));
+  } else {
+    payInput.min = '200';
+    payInput.max = '20000';
+    payInput.step = '50';
+    el('payDown').textContent = '−100';
+    el('payUp').textContent = '+100';
+    if (document.activeElement !== payInput) payInput.value = String(state.weeklyPay);
+    el('payEquiv').textContent = t.payEquivAnnual.replace('{amt}', formatAud(res.effectiveAnnualPay));
+  }
+
+  const extraInput = el('extraSeverance');
+  if (document.activeElement !== extraInput) extraInput.value = String(state.extraSeverance);
+
+  el('bdGross').textContent = formatAud(res.grossPayout);
+  el('bdTaxFree').textContent = formatAud(res.taxFreePortion);
+  el('bdEtpTaxable').textContent = formatAud(res.etpTaxable);
+  el('bdEtpTax').textContent = res.etpTax > 0 ? '−' + formatAud(res.etpTax) : '$0';
+
+  renderScheduleChart(res);
+}
+
+// Event wiring
+for (const btn of document.querySelectorAll('[data-size]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, smallBusiness: btn.dataset.size === 'under15' });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-pay-mode]')) {
+  btn.onclick = () => {
+    const mode = btn.dataset.payMode;
+    if (mode === state.payMode) return;
+    if (mode === 'weekly') {
+      state = normalizeConfig({ ...state, payMode: 'weekly', weeklyPay: Math.round(state.annualPay / 52) });
+    } else {
+      state = normalizeConfig({ ...state, payMode: 'annual', annualPay: Math.round(state.weeklyPay * 52) });
+    }
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-age]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, ageBand: btn.dataset.age });
+    saveState();
+    render();
+  };
+}
+
+function setYears(next) {
+  state = normalizeConfig({ ...state, years: next });
+  saveState();
+  render();
+}
+
+el('yearsDown').onclick = () => setYears(state.years - 1);
+el('yearsUp').onclick = () => setYears(state.years + 1);
+el('yearsRange').oninput = () => setYears(Number(el('yearsRange').value));
+el('years').oninput = () => {
+  const v = Number(el('years').value);
+  if (Number.isFinite(v) && v >= 0) setYears(v);
+};
+el('years').onblur = () => { el('years').value = String(state.years); };
+
+function stepPay(delta) {
+  if (state.payMode === 'annual') {
+    const next = Math.max(10000, state.annualPay + delta * 5000);
+    state = normalizeConfig({ ...state, annualPay: next, weeklyPay: Math.round(next / 52) });
+  } else {
+    const next = Math.max(200, state.weeklyPay + delta * 100);
+    state = normalizeConfig({ ...state, weeklyPay: next, annualPay: Math.round(next * 52) });
+  }
+  saveState();
+  render();
+}
+
+el('payDown').onclick = () => stepPay(-1);
+el('payUp').onclick = () => stepPay(1);
+el('payAmount').oninput = () => {
+  const v = Number(el('payAmount').value);
+  if (!Number.isFinite(v) || v <= 0) return;
+  if (state.payMode === 'annual') {
+    state = normalizeConfig({ ...state, annualPay: v, weeklyPay: Math.round(v / 52) });
+  } else {
+    state = normalizeConfig({ ...state, weeklyPay: v, annualPay: Math.round(v * 52) });
+  }
+  saveState();
+  render();
+};
+el('payAmount').onblur = () => {
+  el('payAmount').value = String(state.payMode === 'annual' ? state.annualPay : state.weeklyPay);
+};
+
+function setExtra(next) {
+  state = normalizeConfig({ ...state, extraSeverance: Math.max(0, next) });
+  saveState();
+  render();
+}
+
+el('extraDown').onclick = () => setExtra(state.extraSeverance - 5000);
+el('extraUp').onclick = () => setExtra(state.extraSeverance + 5000);
+el('extraSeverance').oninput = () => {
+  const v = Number(el('extraSeverance').value);
+  if (Number.isFinite(v) && v >= 0) setExtra(v);
+};
+el('extraSeverance').onblur = () => { el('extraSeverance').value = String(state.extraSeverance); };
+
+el('nesChart').addEventListener('click', event => {
+  const bar = event.target.closest?.('[data-year-bar]');
+  if (!bar) return;
+  setYears(Number(bar.dataset.yearBar));
+});
+
+el('copySummary').onclick = async () => {
+  const t = messages[currentLang()];
+  const res = calculateRedundancy(state);
+  const text = t.summaryTemplate
+    .replace('{size}', state.smallBusiness ? t.sizeUnder15 : t.size15Plus)
+    .replace('{years}', String(res.completeYears))
+    .replace('{weeks}', String(res.nesWeeks))
+    .replace('{gross}', formatAud(res.grossPayout))
+    .replace('{limit}', formatAud(res.taxFreeLimit))
+    .replace('{taxFree}', formatAud(res.taxFreePortion))
+    .replace('{etp}', formatAud(res.etpTaxable))
+    .replace('{tax}', formatAud(res.etpTax))
+    .replace('{net}', formatAud(res.netPayout));
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      showToast(t.copied);
+    } else {
+      showToast(t.copyFallback);
+    }
+  } catch {
+    showToast(t.copyFallback);
+  }
+};
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = { ...state };
+  state = normalizeConfig(DEFAULT_STATE);
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  state = normalizeConfig(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+window.addEventListener('error', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'au-redundancy-pay-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey === event.metaKey || event.key.toLowerCase() !== 's') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>

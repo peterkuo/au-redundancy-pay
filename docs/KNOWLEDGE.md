@@ -16,3 +16,7 @@
 
 ## 📥 近期收件區
 - 2026-12-27：依「國家特化 App 發想員（第二期）」產線規格建立 `v001 · Beta` 初版。
+- 2026-12-31（`v003`）：完成 R274 `docs/LAW-SPEC.md` 獨立 R0 雙核（`R0-VERIFIED`）並同位取代為 `calculator-kit v1.1.0` L1 純 JSON 引擎（雙規則集 `au-fy2026-27` 現行 `$13,598 + $6,801 × 完整年資` / ETP 上限 `$270,000` + `au-fy2025-26` 歷史 `$13,100 + $6,552` / 上限 `$260,000`）。
+  - 踩坑與解方：`years` 採 `type: "decimal", scale: 4` 並於 DAG 使用 `math.divRound` `FLOOR` 除 `10000`，確保 `0.5/1.5/9.99` 永不進位跨門檻（`AU-REDUNDANCY-PAY-P0-001`）；UI 輸入框改 `type="text" inputmode="decimal"` 搭配 `size="1"`，使千分位逗號與非法字串能完整進入 `parseStrictInputNumber` 撤回結果而非被瀏覽器偷清為空值。
+  - 保留舊儲存鍵 `au-redundancy-pay.state.v1` 無損讀入（缺少 `taxYear` 時預設 `2026-27`），並完成 2,011 組三方對拍、6/6 突變測試與雙向回退演練；獨立評審團 2.1 盲評 **92 / 100（0 P0 / 0 P1）**，已順手修妥 3 項 P2（`#nesChart` 鍵盤無障礙與放大標籤、`.byline` WCAG AA 對比、`44px` 熱區）。
+  - 備忘：ATO Schedule 11（NAT 70980）對實領 PAYG 扣繳採四捨五入至整元（50c 進位），本工具內部採 AUD 分位 `HALF_UP` 以維持 `gross - tax === net` 分毫不差，畫面主數字顯示四捨五入整元；此差異已於 `LAW-SPEC.md`、`descriptor.json` 及「？」說明明示。

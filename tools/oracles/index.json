@@ -1,0 +1,635 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "au-redundancy-pay",
+  "cases": [
+    {
+      "id": "AU-2627-CASE1-DEFAULT-5Y",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "au-fy2026-27",
+      "evaluationDate": "2026-07-01",
+      "sourceRefs": [
+        "LAW-SPEC §4 Case 1",
+        "S1: Fair Work Act 2009 s 119",
+        "S2: ATO FY 2026-27"
+      ],
+      "input": {
+        "smallBusiness": false,
+        "years": "5",
+        "payMode": "weekly",
+        "annualPay": "78000",
+        "weeklyPay": "1500",
+        "extraSeverance": "0",
+        "ageBand": "under60"
+      },
+      "expected": {
+        "completedYears": "5",
+        "nesWeeks": "10",
+        "grossPayout": "1500000",
+        "taxFreeLimit": "4760300",
+        "taxFreePortion": "1500000",
+        "etpTaxable": "0",
+        "etpTax": "0",
+        "netPayout": "1500000",
+        "statusCode": "tax-free"
+      },
+      "derivation": [
+        "completedYears = floor(5) = 5; NES s 119 lookup(5) = 10 weeks",
+        "grossPayout = 1500.00 * 10 = 15000.00 AUD (1500000 cents)",
+        "FY 2026-27 taxFreeLimit = 13598.00 + 5 * 6801.00 = 47603.00 AUD (4760300 cents)",
+        "etpTaxable = max(0, 15000.00 - 47603.00) = 0; etpTax = 0; netPayout = 15000.00 AUD"
+      ]
+    },
+    {
+      "id": "AU-2627-CASE2-P0001-9P99Y",
+      "kind": "regression",
+      "origin": "historical-regression",
+      "ruleVersion": "au-fy2026-27",
+      "evaluationDate": "2026-10-15",
+      "sourceRefs": [
+        "LAW-SPEC §4 Case 2",
+        "AU-REDUNDANCY-PAY-P0-001",
+        "S1: Fair Work Act 2009 s 119",
+        "S2: ATO FY 2026-27"
+      ],
+      "input": {
+        "smallBusiness": false,
+        "years": "9.99",
+        "payMode": "weekly",
+        "annualPay": "104000",
+        "weeklyPay": "2000",
+        "extraSeverance": "0",
+        "ageBand": "under60"
+      },
+      "expected": {
+        "completedYears": "9",
+        "nesWeeks": "16",
+        "grossPayout": "3200000",
+        "taxFreeLimit": "7480700",
+        "taxFreePortion": "3200000",
+        "etpTaxable": "0",
+        "etpTax": "0",
+        "netPayout": "3200000",
+        "statusCode": "tax-free"
+      },
+      "derivation": [
+        "completedYears = floor(9.99) = 9 (must NOT round up to 10)",
+        "NES s 119 lookup(9) = 16 weeks (peak before 10-yr drop)",
+        "grossPayout = 2000.00 * 16 = 32000.00 AUD (3200000 cents)",
+        "FY 2026-27 taxFreeLimit = 13598.00 + 9 * 6801.00 = 74807.00 AUD (7480700 cents)"
+      ]
+    },
+    {
+      "id": "AU-2627-CASE3-CLIFF-10Y",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "au-fy2026-27",
+      "evaluationDate": "2026-10-15",
+      "sourceRefs": [
+        "LAW-SPEC §4 Case 3",
+        "S1: Fair Work Act 2009 s 119",
+        "S2: ATO FY 2026-27"
+      ],
+      "input": {
+        "smallBusiness": false,
+        "years": "10",
+        "payMode": "weekly",
+        "annualPay": "104000",
+        "weeklyPay": "2000",
+        "extraSeverance": "0",
+        "ageBand": "under60"
+      },
+      "expected": {
+        "completedYears": "10",
+        "nesWeeks": "12",
+        "grossPayout": "2400000",
+        "taxFreeLimit": "8160800",
+        "taxFreePortion": "2400000",
+        "etpTaxable": "0",
+        "etpTax": "0",
+        "netPayout": "2400000",
+        "statusCode": "tax-free"
+      },
+      "derivation": [
+        "completedYears = floor(10) = 10; NES s 119 drops from 16 to 12 weeks at 10+ years",
+        "grossPayout = 2000.00 * 12 = 24000.00 AUD (2400000 cents)",
+        "FY 2026-27 taxFreeLimit = 13598.00 + 10 * 6801.00 = 81608.00 AUD (8160800 cents)"
+      ]
+    },
+    {
+      "id": "AU-2627-CASE4A-OVERCAP-UNDER60",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "au-fy2026-27",
+      "evaluationDate": "2026-12-31",
+      "sourceRefs": [
+        "LAW-SPEC §4 Case 4",
+        "AU-REDUNDANCY-PAY-P0-001",
+        "S1: FWA s 121",
+        "S2: ATO FY 2026-27",
+        "S3: ATO Schedule 11"
+      ],
+      "input": {
+        "smallBusiness": true,
+        "years": "0.5",
+        "payMode": "weekly",
+        "annualPay": "78000",
+        "weeklyPay": "1500",
+        "extraSeverance": "293598",
+        "ageBand": "under60"
+      },
+      "expected": {
+        "completedYears": "0",
+        "nesWeeks": "0",
+        "grossPayout": "29359800",
+        "taxFreeLimit": "1359800",
+        "etpTaxable": "28000000",
+        "etpUnderCap": "27000000",
+        "etpOverCap": "1000000",
+        "etpTax": "9110000",
+        "netPayout": "20249800",
+        "statusCode": "etp"
+      },
+      "derivation": [
+        "completedYears = floor(0.5) = 0; smallBusiness=true -> nesWeeks = 0; gross = 293598.00",
+        "FY 2026-27 taxFreeLimit = 13598.00; etpTaxable = 293598.00 - 13598.00 = 280000.00",
+        "etpUnderCap = min(280000, 270000) = 270000.00; etpOverCap = 10000.00",
+        "under60: etpTax = 270000 * 32% + 10000 * 47% = 86400 + 4700 = 91100.00; net = 202498.00"
+      ]
+    },
+    {
+      "id": "AU-2627-CASE4B-OVERCAP-60PLUS",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "au-fy2026-27",
+      "evaluationDate": "2026-12-31",
+      "sourceRefs": [
+        "LAW-SPEC §4 Case 4",
+        "S1: FWA s 121",
+        "S2: ATO FY 2026-27",
+        "S3: ATO Schedule 11"
+      ],
+      "input": {
+        "smallBusiness": true,
+        "years": "0.5",
+        "payMode": "weekly",
+        "annualPay": "78000",
+        "weeklyPay": "1500",
+        "extraSeverance": "293598",
+        "ageBand": "60plus"
+      },
+      "expected": {
+        "completedYears": "0",
+        "nesWeeks": "0",
+        "grossPayout": "29359800",
+        "taxFreeLimit": "1359800",
+        "etpTaxable": "28000000",
+        "etpUnderCap": "27000000",
+        "etpOverCap": "1000000",
+        "etpTax": "5060000",
+        "netPayout": "24299800",
+        "statusCode": "etp"
+      },
+      "derivation": [
+        "Same inputs as Case 4A with preservation age 60+ (17% up to A$270,000 cap, 47% above cap)",
+        "etpTax = 270000 * 17% + 10000 * 47% = 45900 + 4700 = 50600.00",
+        "netPayout = 293598.00 - 50600.00 = 242998.00 AUD"
+      ]
+    },
+    {
+      "id": "AU-2526-CASE5A-SWITCH-1P5Y",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "au-fy2025-26",
+      "evaluationDate": "2026-06-30",
+      "sourceRefs": [
+        "LAW-SPEC §4 Case 5",
+        "AU-REDUNDANCY-PAY-P0-001",
+        "S1: FWA s 119",
+        "S2: ATO FY 2025-26",
+        "S3: ATO Schedule 11"
+      ],
+      "input": {
+        "smallBusiness": false,
+        "years": "1.5",
+        "payMode": "weekly",
+        "annualPay": "104000",
+        "weeklyPay": "2000",
+        "extraSeverance": "31652",
+        "ageBand": "under60"
+      },
+      "expected": {
+        "completedYears": "1",
+        "nesWeeks": "4",
+        "grossPayout": "3965200",
+        "taxFreeLimit": "1965200",
+        "etpTaxable": "2000000",
+        "etpTax": "640000",
+        "netPayout": "3325200",
+        "statusCode": "etp"
+      },
+      "derivation": [
+        "completedYears = floor(1.5) = 1; NES s 119 lookup(1) = 4 weeks -> 8000.00",
+        "grossPayout = 8000.00 + 31652.00 = 39652.00 AUD",
+        "FY 2025-26 (2026-06-30): taxFreeLimit = 13100 + 6552 = 19652.00",
+        "etpTaxable = 20000.00; etpTax = 20000 * 32% = 6400.00; netPayout = 33252.00"
+      ]
+    },
+    {
+      "id": "AU-2627-CASE5B-SWITCH-1P5Y",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "au-fy2026-27",
+      "evaluationDate": "2026-07-01",
+      "sourceRefs": [
+        "LAW-SPEC §4 Case 5",
+        "AU-REDUNDANCY-PAY-P0-001",
+        "S1: FWA s 119",
+        "S2: ATO FY 2026-27",
+        "S3: ATO Schedule 11"
+      ],
+      "input": {
+        "smallBusiness": false,
+        "years": "1.5",
+        "payMode": "weekly",
+        "annualPay": "104000",
+        "weeklyPay": "2000",
+        "extraSeverance": "31652",
+        "ageBand": "under60"
+      },
+      "expected": {
+        "completedYears": "1",
+        "nesWeeks": "4",
+        "grossPayout": "3965200",
+        "taxFreeLimit": "2039900",
+        "etpTaxable": "1925300",
+        "etpTax": "616096",
+        "netPayout": "3349104",
+        "statusCode": "etp"
+      },
+      "derivation": [
+        "Same inputs as Case 5A evaluated on 2026-07-01 (FY 2026-27 ruleSet)",
+        "taxFreeLimit = 13598 + 6801 = 20399.00; etpTaxable = 39652 - 20399 = 19253.00",
+        "etpTax = round_half_up(1925300 * 3200 / 10000) = 616096 cents (A$6,160.96)",
+        "netPayout = 3965200 - 616096 = 3349104 cents (A$33,491.04)"
+      ]
+    },
+    {
+      "id": "AU-2627-CASE6-SMALLBIZ-5Y",
+      "kind": "exception",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "au-fy2026-27",
+      "evaluationDate": "2026-12-31",
+      "sourceRefs": [
+        "LAW-SPEC §4 Case 6",
+        "S1: Fair Work Act 2009 s 121(1)(b)",
+        "S2: ATO FY 2026-27"
+      ],
+      "input": {
+        "smallBusiness": true,
+        "years": "5",
+        "payMode": "weekly",
+        "annualPay": "78000",
+        "weeklyPay": "1500",
+        "extraSeverance": "0",
+        "ageBand": "under60"
+      },
+      "expected": {
+        "completedYears": "5",
+        "nesWeeks": "0",
+        "grossPayout": "0",
+        "taxFreeLimit": "4760300",
+        "taxFreePortion": "0",
+        "etpTaxable": "0",
+        "etpTax": "0",
+        "netPayout": "0",
+        "statusCode": "exempt"
+      },
+      "derivation": [
+        "completedYears = 5 (>=1), smallBusiness=true isolates FWA s 121(1)(b) <15 exemption",
+        "nesWeeks = 0; grossPayout = 0.00; statusCode = exempt",
+        "FY 2026-27 taxFreeLimit = 13598 + 5 * 6801 = 47603.00 AUD"
+      ]
+    },
+    {
+      "id": "AU-2627-ANNUAL-DEFAULT-95K",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "au-fy2026-27",
+      "evaluationDate": "2026-12-31",
+      "sourceRefs": [
+        "LAW-SPEC §3.2",
+        "S1: Fair Work Act 2009 s 119",
+        "S2: ATO FY 2026-27"
+      ],
+      "input": {
+        "smallBusiness": false,
+        "years": "5",
+        "payMode": "annual",
+        "annualPay": "95000",
+        "weeklyPay": "1827",
+        "extraSeverance": "0",
+        "ageBand": "under60"
+      },
+      "expected": {
+        "completedYears": "5",
+        "nesWeeks": "10",
+        "effectiveWeeklyPay": "182692",
+        "nesGross": "1826923",
+        "grossPayout": "1826923",
+        "taxFreeLimit": "4760300",
+        "etpTax": "0",
+        "netPayout": "1826923",
+        "statusCode": "tax-free"
+      },
+      "derivation": [
+        "nesGross = round_half_up(9500000 * 10 / 52) = round_half_up(1826923.0769...) = 1826923 cents (A$18,269.23)",
+        "effectiveWeeklyPay = round_half_up(9500000 / 52) = 182692 cents (A$1,826.92)",
+        "taxFreeLimit = 13598 + 5 * 6801 = 47603.00 > 18269.23 -> etpTax = 0"
+      ]
+    },
+    {
+      "id": "AU-2627-NO-NES-0P49Y",
+      "kind": "regression",
+      "origin": "historical-regression",
+      "ruleVersion": "au-fy2026-27",
+      "evaluationDate": "2026-12-31",
+      "sourceRefs": [
+        "AU-REDUNDANCY-PAY-P0-001",
+        "S1: Fair Work Act 2009 s 121(1)(a)",
+        "S2: ATO FY 2026-27"
+      ],
+      "input": {
+        "smallBusiness": false,
+        "years": "0.49",
+        "payMode": "annual",
+        "annualPay": "95000",
+        "weeklyPay": "1827",
+        "extraSeverance": "0",
+        "ageBand": "under60"
+      },
+      "expected": {
+        "completedYears": "0",
+        "nesWeeks": "0",
+        "grossPayout": "0",
+        "taxFreeLimit": "1359800",
+        "etpTax": "0",
+        "netPayout": "0",
+        "statusCode": "no-nes"
+      },
+      "derivation": [
+        "completedYears = floor(0.49) = 0 (<1 yr continuous service)",
+        "nesWeeks = 0; grossPayout = 0.00; statusCode = no-nes"
+      ]
+    },
+    {
+      "id": "AU-2526-OVERCAP-LEGACY-260K",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "au-fy2025-26",
+      "evaluationDate": "2026-01-15",
+      "sourceRefs": [
+        "S2: ATO FY 2025-26",
+        "S3: ATO Schedule 11",
+        "au-redundancy-pay/tools/verify.mjs"
+      ],
+      "input": {
+        "smallBusiness": true,
+        "years": "0",
+        "payMode": "weekly",
+        "annualPay": "52000",
+        "weeklyPay": "1000",
+        "extraSeverance": "283100",
+        "ageBand": "under60"
+      },
+      "expected": {
+        "completedYears": "0",
+        "nesWeeks": "0",
+        "taxFreeLimit": "1310000",
+        "etpTaxable": "27000000",
+        "etpUnderCap": "26000000",
+        "etpOverCap": "1000000",
+        "etpTax": "8790000",
+        "netPayout": "19520000",
+        "statusCode": "etp"
+      },
+      "derivation": [
+        "FY 2025-26: taxFreeLimit = 13100.00; etpTaxable = 283100 - 13100 = 270000.00",
+        "etpUnderCap = 260000.00; etpOverCap = 10000.00",
+        "etpTax = 260000 * 32% + 10000 * 47% = 83200 + 4700 = 87900.00",
+        "netPayout = 283100.00 - 87900.00 = 195200.00"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "AU-REDUNDANCY-PAY-AMOUNT-001: AUD money inputs (2 dp, non-negative, comma thousands, max A$1,000,000.00)",
+      "digits": 2,
+      "decimal": ".",
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "100000000",
+      "grouped": [
+        "95,000.50",
+        9500050
+      ],
+      "extra": [
+        [
+          "123.456",
+          null
+        ],
+        [
+          "-100",
+          null
+        ],
+        [
+          "1,2,3",
+          null
+        ],
+        [
+          "１５００",
+          150000
+        ],
+        [
+          "1500.00",
+          150000
+        ],
+        [
+          "100000000.01",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "yearsField": {
+        "basis": "AU-REDUNDANCY-PAY-P0-001: Service years reject invalid/negative/overflow and floor fractional years",
+        "field": "years",
+        "outputId": "nesWeeks",
+        "valid": [
+          "5",
+          10
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "40.0001",
+            null
+          ],
+          [
+            "abc",
+            null
+          ],
+          [
+            "0.5",
+            0
+          ],
+          [
+            "1.5",
+            4
+          ],
+          [
+            "9.99",
+            16
+          ],
+          [
+            "10",
+            12
+          ]
+        ]
+      },
+      "extraSeveranceField": {
+        "basis": "AU-REDUNDANCY-PAY-FIELD-EXTRA: Optional severance rejects negative/excess-precision/overflow and recovers cleanly",
+        "field": "extraSeverance",
+        "outputId": "grossPayout",
+        "valid": [
+          "0",
+          1826923
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "100.555",
+            null
+          ],
+          [
+            "1000000.01",
+            null
+          ],
+          [
+            "10,000.50",
+            2826973
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "partialYearFloor0to1": {
+        "basis": "AU-REDUNDANCY-PAY-P0-001: 0.99 yrs stays 0 wks; 1.0 and 1.5 stay 4 wks",
+        "field": "years",
+        "outputId": "nesWeeks",
+        "before": [
+          "0.99",
+          0
+        ],
+        "at": [
+          "1",
+          4
+        ],
+        "after": [
+          "1.5",
+          4
+        ]
+      },
+      "cliffYear9to10": {
+        "basis": "AU-REDUNDANCY-PAY-CLIFF-10Y: Fair Work NES drops from 16 wks at 9.99 yrs to 12 wks at 10 yrs",
+        "field": "years",
+        "outputId": "nesWeeks",
+        "before": [
+          "9.99",
+          16
+        ],
+        "at": [
+          "10",
+          12
+        ],
+        "after": [
+          "10.5",
+          12
+        ]
+      },
+      "taxYearBoundary": {
+        "basis": "AU-REDUNDANCY-PAY-FY-SWITCH: 2026-06-30 uses FY 2025-26 ($45,860), 2026-07-01 uses FY 2026-27 ($47,603)",
+        "field": "years",
+        "outputId": "taxFreeLimit",
+        "before": [
+          {
+            "years": "5",
+            "evaluationDate": "2026-06-30"
+          },
+          4586000
+        ],
+        "at": [
+          {
+            "years": "5",
+            "evaluationDate": "2026-07-01"
+          },
+          4760300
+        ],
+        "after": [
+          {
+            "years": "5",
+            "evaluationDate": "2026-12-31"
+          },
+          4760300
+        ]
+      },
+      "etpCapBoundary": {
+        "basis": "AU-REDUNDANCY-PAY-ETP-CAP-270K: Rate jumps from 32% to 47% above A$270,000 taxable ETP in FY 2026-27",
+        "field": "extraSeverance",
+        "outputId": "etpTax",
+        "before": [
+          {
+            "years": "0",
+            "smallBusiness": true,
+            "extraSeverance": "283597",
+            "ageBand": "under60"
+          },
+          8639968
+        ],
+        "at": [
+          {
+            "years": "0",
+            "smallBusiness": true,
+            "extraSeverance": "283598",
+            "ageBand": "under60"
+          },
+          8640000
+        ],
+        "after": [
+          {
+            "years": "0",
+            "smallBusiness": true,
+            "extraSeverance": "283599",
+            "ageBand": "under60"
+          },
+          8640047
+        ]
+      }
+    }
+  }
+}

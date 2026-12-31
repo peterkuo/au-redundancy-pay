@@ -22,12 +22,12 @@
 
 [hidden] { display: none !important; }
 /* Keep the backdrop full-bleed and the header below the upper blur. */
-:root { --top-gap: 40px }
+:root { --top-gap: 24px }
 @supports (height: 1svh) {
-  :root { --top-gap: clamp(40px, 6svh, 72px) }
+  :root { --top-gap: clamp(20px, 4svh, 40px) }
 }
 @media (max-height: 500px) {
-  :root { --top-gap: 28px }
+  :root { --top-gap: 16px }
 }
 
 body {
@@ -36,6 +36,7 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
 }
 
@@ -43,8 +44,23 @@ main {
   width: min(100%, 48rem);
   min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   align-content: start;
+}
+
+.workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.results-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
 }
 
 .topbar {
@@ -52,13 +68,13 @@ main {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  flex-wrap: wrap;
+  min-height: 44px;
 }
 
 .brand {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
 }
 
@@ -89,22 +105,23 @@ main {
   display: inline-flex;
   align-items: baseline;
   gap: 5px;
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   color: var(--muted);
   user-select: text;
 }
 
 .beta-tag { color: var(--muted); font-weight: 500 }
-.byline { color: var(--muted); opacity: 0.85 }
+.byline { color: var(--muted) }
 
 .top-actions {
   display: flex;
   align-items: center;
   gap: 8px;
   margin-inline-start: auto;
+  flex: none;
 }
 
-button, select, input[type="number"], #offline {
+button, select, input[type="number"], .num-input, #offline {
   min-width: var(--tap-min);
   min-height: var(--tap-min);
   font: inherit;
@@ -117,6 +134,11 @@ button, select, input[type="number"], #offline {
   touch-action: manipulation;
 }
 
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 #language {
   min-width: max(7.4rem, 112px);
   max-width: none;
@@ -124,7 +146,7 @@ button, select, input[type="number"], #offline {
   font-size: 0.94rem;
 }
 
-button:active { filter: brightness(0.92) }
+button:active:not(:disabled) { filter: brightness(0.92) }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
 
 .card {
@@ -133,7 +155,8 @@ button:active { filter: brightness(0.92) }
   border-radius: var(--radius);
   padding: 14px 16px;
   display: grid;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 11px;
   min-width: 0;
 }
 
@@ -148,7 +171,7 @@ button:active { filter: brightness(0.92) }
 }
 
 .label {
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 600;
   color: var(--muted);
 }
@@ -171,7 +194,8 @@ button:active { filter: brightness(0.92) }
 }
 .status-pill[data-status="etp"] { background: var(--warn-soft); color: var(--warn) }
 .status-pill[data-status="exempt"],
-.status-pill[data-status="no-nes"] { background: var(--danger-soft); color: var(--danger) }
+.status-pill[data-status="no-nes"],
+.status-pill[data-status="invalid"] { background: var(--danger-soft); color: var(--danger) }
 
 .hero-metric {
   display: flex;
@@ -181,7 +205,7 @@ button:active { filter: brightness(0.92) }
 }
 
 #netPayoutValue {
-  font-size: clamp(2.1rem, 7vw, 3rem);
+  font-size: clamp(2rem, 6.5vw, 2.85rem);
   font-weight: 700;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
@@ -189,7 +213,7 @@ button:active { filter: brightness(0.92) }
 }
 
 .sub-metric {
-  font-size: 0.94rem;
+  font-size: 0.92rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -202,7 +226,7 @@ button:active { filter: brightness(0.92) }
   flex-wrap: wrap;
   padding-top: 8px;
   border-top: 1px solid var(--line);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
 }
 
 .foot-item {
@@ -212,11 +236,12 @@ button:active { filter: brightness(0.92) }
 }
 
 .num { font-variant-numeric: tabular-nums }
-.muted { color: var(--muted); font-size: 0.84rem }
+.muted { color: var(--muted); font-size: 0.82rem; line-height: 1.38 }
 .accent-text { color: var(--accent) }
 
 .field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   min-width: 0;
 }
@@ -249,14 +274,15 @@ button:active { filter: brightness(0.92) }
 }
 
 .mini-pill {
-  min-width: 56px;
-  min-height: 38px;
-  padding: 4px 10px;
+  min-width: 64px;
+  min-height: var(--tap-min);
+  padding: 6px 10px;
   font-size: 0.8rem;
   font-weight: 600;
   border-radius: 9px;
   background: var(--bg);
   border: 1px solid var(--line);
+  white-space: nowrap;
 }
 
 .mini-pill[aria-pressed="true"] {
@@ -285,7 +311,7 @@ button:active { filter: brightness(0.92) }
   background: var(--soft);
 }
 
-.stepper input[type="number"] {
+.num-input {
   width: 100%;
   min-width: 0;
   text-align: center;
@@ -296,11 +322,28 @@ button:active { filter: brightness(0.92) }
   cursor: text;
 }
 
+.num-input[aria-invalid="true"] {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
 input[type="range"] {
   width: 100%;
   accent-color: var(--accent);
   cursor: pointer;
-  min-height: 36px;
+  min-height: 44px;
+  margin: 0;
+}
+
+.input-error {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid #e4bdb8;
+  font-size: 0.84rem;
+  font-weight: 600;
 }
 
 .chart-head {
@@ -313,7 +356,7 @@ input[type="range"] {
 
 .chart-title {
   margin: 0;
-  font-size: 0.96rem;
+  font-size: 0.95rem;
   font-weight: 700;
 }
 
@@ -333,6 +376,11 @@ input[type="range"] {
 
 #nesChart [data-year-bar] {
   cursor: pointer;
+  outline: none;
+}
+#nesChart [data-year-bar]:focus-visible rect:nth-of-type(2) {
+  stroke: var(--ink);
+  stroke-width: 2.5;
 }
 
 .breakdown-grid {
@@ -348,11 +396,15 @@ input[type="range"] {
   padding: 8px 10px;
   display: grid;
   gap: 2px;
+  min-width: 0;
 }
 
 .bd-cell span {
   font-size: 0.74rem;
   color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .bd-cell strong {
@@ -403,17 +455,56 @@ input[type="range"] {
   line-height: 1.45;
 }
 
+/* Desktop one-screen 2-column workbench (1280×800) */
+@media (min-width: 960px) {
+  main {
+    width: min(100%, 71rem);
+  }
+  .workbench {
+    grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+    gap: 14px;
+  }
+  .controls-card {
+    padding: 16px 18px;
+    gap: 13px;
+  }
+  .results-col {
+    gap: 14px;
+  }
+  .num-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .results-col .hero-card {
+    order: 1;
+  }
+  .results-col .chart-card {
+    order: 2;
+  }
+}
+
+@media (max-width: 959px) {
+  .results-col {
+    display: contents;
+  }
+  .hero-card { order: 1; }
+  .controls-card { order: 2; }
+  .chart-card { order: 3; }
+}
+
 @media (max-width: 600px) {
-  .mode-row { grid-template-columns: 1fr }
-  .num-grid { grid-template-columns: 1fr }
+  :root { --top-gap: 10px; }
+  .topbar { min-height: 44px; }
+  .title-row strong { font-size: 1rem; }
+  .mode-row { grid-template-columns: minmax(0, 1fr) }
+  .num-grid { grid-template-columns: minmax(0, 1fr) }
   .breakdown-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
-  .mini-pill { min-height: 44px }
 }
 
 /* Help dialog & template update/history/footer rules */
 dialog {
   color: inherit;
-  width: min(92vw, 30rem);
+  width: min(92vw, 32rem);
   max-height: 86dvh;
   overflow: auto;
   border: 1px solid var(--line);
@@ -441,6 +532,11 @@ p { margin-top: .25rem }
 .help-section {
   padding-bottom: 10px;
   border-bottom: 1px solid var(--line);
+}
+.help-section p {
+  white-space: pre-line;
+  font-size: 0.9rem;
+  line-height: 1.5;
 }
 
 #offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none }
@@ -500,8 +596,8 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
 #undoBtn[hidden] { display: none }
 #undoBtn {
   min-width: auto;
-  min-height: 36px;
-  padding: 4px 12px;
+  min-height: 44px;
+  padding: 6px 14px;
   border-radius: 999px;
   background: var(--surface);
   color: var(--ink);
@@ -517,3 +613,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
     scroll-behavior: auto !important;
   }
 }
+
+#lawReview { grid-column: 1 / -1; padding: 6px 10px; border-radius: 8px; background: #fff2c2; color: #604300; font-size: .875rem; overflow-wrap: anywhere; }
+#lawSource { color: inherit; }

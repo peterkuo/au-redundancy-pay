@@ -44,38 +44,58 @@ test('Fair Work NES redundancy weeks schedule and small business exemption bound
   }
 });
 
-test('ATO FY 2025-26 genuine redundancy tax-free limit and ETP tax tiers', () => {
-  // FY 2025-26: $13,100 base + $6,552 per complete year
-  assert.equal(calc.genuineRedundancyTaxFreeLimit(0), 13100);
-  assert.equal(calc.genuineRedundancyTaxFreeLimit(5), 13100 + 6552 * 5); // $45,860
-  assert.equal(calc.genuineRedundancyTaxFreeLimit(10), 13100 + 6552 * 10); // $78,620
+test('ATO FY 2026-27 (active) and FY 2025-26 (historical) tax-free limits and ETP tax tiers', () => {
+  // FY 2026-27 active default: $13,598 base + $6,801 per complete year, ETP cap $270,000
+  assert.equal(calc.genuineRedundancyTaxFreeLimit(0), 13598);
+  assert.equal(calc.genuineRedundancyTaxFreeLimit(5), 13598 + 6801 * 5); // $47,603
+  assert.equal(calc.genuineRedundancyTaxFreeLimit(10), 13598 + 6801 * 10); // $81,608
 
-  // Pure NES at 5 yrs, $95,000/yr ($1,826.92/wk): 10 wks = $18,269.23 <= $45,860 -> 0 ETP tax
+  // Historical FY 2025-26 preserved: $13,100 base + $6,552 per complete year, ETP cap $260,000
+  assert.equal(calc.genuineRedundancyTaxFreeLimit(0, '2025-26'), 13100);
+  assert.equal(calc.genuineRedundancyTaxFreeLimit(5, '2025-26'), 13100 + 6552 * 5); // $45,860
+  assert.equal(calc.genuineRedundancyTaxFreeLimit(10, '2025-26'), 13100 + 6552 * 10); // $78,620
+
+  // Pure NES at 5 yrs, $95,000/yr: 10 wks = $18,269.23 <= $47,603 -> 0 ETP tax
   const resTaxFree = calc.calculateRedundancy({ years: 5, payMode: 'annual', annualPay: 95000, extraSeverance: 0, smallBusiness: false, ageBand: 'under60' });
+  assert.equal(resTaxFree.taxYear, '2026-27');
   assert.equal(resTaxFree.nesWeeks, 10);
+  assert.equal(resTaxFree.grossPayout, 18269.23);
   assert.equal(resTaxFree.etpTaxable, 0);
   assert.equal(resTaxFree.etpTax, 0);
   assert.equal(resTaxFree.status, 'tax-free');
 
-  // Excess over tax-free limit: 5 yrs ($45,860 limit), total $65,860 -> $20,000 ETP taxable
-  const resUnder60 = calc.calculateRedundancy({ years: 5, payMode: 'weekly', weeklyPay: 2000, extraSeverance: 45860, smallBusiness: false, ageBand: 'under60' });
+  // FY 2026-27 over $270,000 ETP cap (0.5 yr floored to 0, smallBusiness exempt)
+  const resOverCap2627 = calc.calculateRedundancy({ years: 0.5, payMode: 'weekly', weeklyPay: 1500, extraSeverance: 293598, smallBusiness: true, ageBand: 'under60' }, { strict: true });
+  assert.equal(resOverCap2627.completeYears, 0);
+  assert.equal(resOverCap2627.etpTaxable, 280000);
+  assert.equal(resOverCap2627.etpUnderCap, 270000);
+  assert.equal(resOverCap2627.etpOverCap, 10000);
+  assert.equal(resOverCap2627.etpTax, 91100); // 270,000 * 32% + 10,000 * 47%
+  assert.equal(resOverCap2627.netPayout, 202498);
+
+  const resOverCap2627_60 = calc.calculateRedundancy({ years: 0.5, payMode: 'weekly', weeklyPay: 1500, extraSeverance: 293598, smallBusiness: true, ageBand: '60plus' }, { strict: true });
+  assert.equal(resOverCap2627_60.etpTax, 50600); // 270,000 * 17% + 10,000 * 47%
+  assert.equal(resOverCap2627_60.netPayout, 242998);
+
+  // Historical FY 2025-26 excess over tax-free limit: 5 yrs ($45,860 limit), total $65,860 -> $20,000 ETP taxable
+  const resUnder60 = calc.calculateRedundancy({ taxYear: '2025-26', years: 5, payMode: 'weekly', weeklyPay: 2000, extraSeverance: 45860, smallBusiness: false, ageBand: 'under60' });
   assert.equal(resUnder60.grossPayout, 65860);
   assert.equal(resUnder60.taxFreePortion, 45860);
   assert.equal(resUnder60.etpTaxable, 20000);
-  assert.equal(Math.round(resUnder60.etpTax), 6400); // 32%
-  assert.equal(Math.round(resUnder60.netPayout), 59460);
+  assert.equal(resUnder60.etpTax, 6400); // 32%
+  assert.equal(resUnder60.netPayout, 59460);
   assert.equal(resUnder60.status, 'etp');
 
   // Preservation age 60+ -> 17% on ETP excess
-  const res60Plus = calc.calculateRedundancy({ years: 5, payMode: 'weekly', weeklyPay: 2000, extraSeverance: 45860, smallBusiness: false, ageBand: '60plus' });
-  assert.equal(Math.round(res60Plus.etpTax), 3400); // 17%
+  const res60Plus = calc.calculateRedundancy({ taxYear: '2025-26', years: 5, payMode: 'weekly', weeklyPay: 2000, extraSeverance: 45860, smallBusiness: false, ageBand: '60plus' });
+  assert.equal(res60Plus.etpTax, 3400); // 17%
 
-  // Above $260,000 ETP cap -> 47% on amount exceeding $260,000
-  const resOverCap = calc.calculateRedundancy({ years: 0, payMode: 'weekly', weeklyPay: 1000, extraSeverance: 283100, smallBusiness: true, ageBand: 'under60' });
+  // Historical FY 2025-26 above $260,000 ETP cap -> 47% on excess
+  const resOverCap = calc.calculateRedundancy({ taxYear: '2025-26', years: 0, payMode: 'weekly', weeklyPay: 1000, extraSeverance: 283100, smallBusiness: true, ageBand: 'under60' });
   assert.equal(resOverCap.etpTaxable, 270000);
   assert.equal(resOverCap.etpUnderCap, 260000);
   assert.equal(resOverCap.etpOverCap, 10000);
-  assert.equal(Math.round(resOverCap.etpTax), Math.round(260000 * 0.32 + 10000 * 0.47));
+  assert.equal(resOverCap.etpTax, 87900);
 });
 
 test('one portable file with same version, full license, and dual referral links in dialog', () => {
@@ -384,4 +404,40 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     const wired = new RegExp(`(['"\`#])${escaped}\\b`).test(scripts);
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
+});
+
+test('partial years do not advance NES or the completed-year tax allowance', () => {
+  for (const [years, complete, weeks] of [[0.49,0,0],[0.5,0,0],[0.99,0,0],[1,1,4],[1.5,1,4],[9.99,9,16],[10,10,12]]) {
+    const r = calc.calculateRedundancy({years,annualPay:95000,smallBusiness:false}, { strict: true });
+    assert.equal(r.valid, true);
+    assert.equal(r.completeYears,complete);
+    assert.equal(r.nesWeeks,weeks);
+    assert.equal(r.taxFreeLimit,calc.genuineRedundancyTaxFreeLimit(complete));
+  }
+  // Invalid inputs retract instead of coercing silently
+  for (const bad of [{ years: '' }, { years: '-1' }, { years: 'abc' }, { extraSeverance: '-10' }, { extraSeverance: '10.999' }, { annualPay: '500' }]) {
+    const r = calc.calculateRedundancy(bad, { strict: true });
+    assert.equal(r.valid, false);
+    assert.equal(r.snapshot, null);
+  }
+});
+
+test('annual source, dual tax year switch, and review boundary (Australia/Sydney)', () => {
+  const law = createRequire(import.meta.url)('../calc.js');
+  assert.equal(law.LAW_META.region, 'AU');
+  assert.equal(law.LAW_META.taxYear, '2026-27');
+  assert.equal(law.LAW_META.effectiveFrom, '2026-07-01');
+  assert.equal(law.LAW_META.reviewDue, '2027-06-01');
+  assert.equal(law.LAW_META.officialUrl, 'https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/employment-termination-payments');
+  // checkLawReviewDue marks due once Australia/Sydney local calendar date is strictly past reviewDue
+  assert.equal(law.isLawReviewDue(new Date('2027-06-01T13:59:59Z')), false); // 2027-06-01 23:59:59 AEST
+  assert.equal(law.isLawReviewDue(new Date('2027-06-01T14:00:00Z')), true);  // 2027-06-02 00:00:00 AEST
+  // Dual date switch across FY 2025-26 -> FY 2026-27
+  const prev = law.calculateRedundancy({ years: 1.5, payMode: 'weekly', weeklyPay: 2000, extraSeverance: 31652, smallBusiness: false, ageBand: 'under60' }, { strict: true, evaluationDate: '2026-06-30' });
+  const next = law.calculateRedundancy({ years: 1.5, payMode: 'weekly', weeklyPay: 2000, extraSeverance: 31652, smallBusiness: false, ageBand: 'under60' }, { strict: true, evaluationDate: '2026-07-01' });
+  assert.equal(prev.ruleSetId, 'au-fy2025-26');
+  assert.equal(prev.netPayout, 33252);
+  assert.equal(next.ruleSetId, 'au-fy2026-27');
+  assert.equal(next.etpTax, 6160.96);
+  assert.equal(next.netPayout, 33491.04);
 });

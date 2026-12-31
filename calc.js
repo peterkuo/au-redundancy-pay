@@ -1,140 +1,228 @@
 'use strict';
 
-// Fair Work Act 2009 s 119 NES Redundancy Pay Schedule (weeks by completed years of service)
-const NES_SCHEDULE = Object.freeze([
-  { minYears: 1, label: '1y', weeks: 4 },
-  { minYears: 2, label: '2y', weeks: 6 },
-  { minYears: 3, label: '3y', weeks: 7 },
-  { minYears: 4, label: '4y', weeks: 8 },
-  { minYears: 5, label: '5y', weeks: 10 },
-  { minYears: 6, label: '6y', weeks: 11 },
-  { minYears: 7, label: '7y', weeks: 13 },
-  { minYears: 8, label: '8y', weeks: 14 },
-  { minYears: 9, label: '9y', weeks: 16 },
-  { minYears: 10, label: '10+', weeks: 12 }
-]);
-
-// ATO FY 2025-26 Genuine Redundancy & ETP Statutory Constants (AUD)
-const ATO_FY2526 = Object.freeze({
-  baseAmount: 13100,
-  perYearAmount: 6552,
-  etpCap: 260000,
-  etpRateUnder60: 0.32, // 30% + 2% Medicare levy
-  etpRate60Plus: 0.17,  // 15% + 2% Medicare levy
-  etpRateOverCap: 0.47  // 45% + 2% Medicare levy
-});
-
-function clampNumber(value, min, max, fallback) {
-  const n = Number(value);
-  if (!Number.isFinite(n)) return fallback;
-  return Math.min(max, Math.max(min, n));
-}
-
-function normalizeConfig(raw = {}) {
-  const years = Math.round(clampNumber(raw.years, 0, 40, 5));
-  const payMode = raw.payMode === 'weekly' ? 'weekly' : 'annual';
-  const annualPay = Math.round(clampNumber(raw.annualPay, 10000, 1000000, 95000));
-  const weeklyPay = Math.round(clampNumber(raw.weeklyPay, 200, 20000, Math.round(annualPay / 52)));
-  const extraSeverance = Math.round(clampNumber(raw.extraSeverance, 0, 1000000, 0));
-  const smallBusiness = Boolean(raw.smallBusiness);
-  const ageBand = raw.ageBand === '60plus' ? '60plus' : 'under60';
-  return {
-    schemaVersion: 1,
-    years,
-    payMode,
-    annualPay,
-    weeklyPay,
-    extraSeverance,
-    smallBusiness,
-    ageBand
-  };
-}
-
-/**
- * Returns NES statutory redundancy pay weeks for completed continuous service years.
- * Small business employers (< 15 employees) are exempt under Fair Work Act s 121(1)(b).
- */
-function nesRedundancyWeeks(years, smallBusiness = false) {
-  if (smallBusiness) return 0;
-  const completeYears = Math.max(0, Math.floor(Number(years) || 0));
-  if (completeYears < 1) return 0;
-  for (let i = NES_SCHEDULE.length - 1; i >= 0; i--) {
-    if (completeYears >= NES_SCHEDULE[i].minYears) {
-      return NES_SCHEDULE[i].weeks;
+(function (root) {
+  function resolveDeps() {
+    if (typeof module !== 'undefined' && module.exports) {
+      return {
+        kit: require('./calc-kit.js'),
+        descriptor: require('./calc-descriptor.js')
+      };
     }
-  }
-  return 0;
-}
-
-/**
- * Computes ATO FY 2025-26 genuine redundancy tax-free limit: $13,100 + $6,552 * completeYears.
- */
-function genuineRedundancyTaxFreeLimit(years) {
-  const completeYears = Math.max(0, Math.floor(Number(years) || 0));
-  return ATO_FY2526.baseAmount + ATO_FY2526.perYearAmount * completeYears;
-}
-
-/**
- * Calculates full redundancy payout, ATO tax-free portion, ETP taxable excess, and estimated net payout.
- */
-function calculateRedundancy(rawConfig = {}) {
-  const config = normalizeConfig(rawConfig);
-  const completeYears = config.years;
-  const nesWeeks = nesRedundancyWeeks(completeYears, config.smallBusiness);
-  const effectiveWeeklyPay = config.payMode === 'annual' ? config.annualPay / 52 : config.weeklyPay;
-  const effectiveAnnualPay = config.payMode === 'annual' ? config.annualPay : config.weeklyPay * 52;
-
-  const nesGross = nesWeeks * effectiveWeeklyPay;
-  const grossPayout = nesGross + config.extraSeverance;
-  const taxFreeLimit = genuineRedundancyTaxFreeLimit(completeYears);
-
-  const taxFreePortion = Math.min(grossPayout, taxFreeLimit);
-  const etpTaxable = Math.max(0, grossPayout - taxFreeLimit);
-  const etpUnderCap = Math.min(etpTaxable, ATO_FY2526.etpCap);
-  const etpOverCap = Math.max(0, etpTaxable - ATO_FY2526.etpCap);
-
-  const concessionalRate = config.ageBand === '60plus'
-    ? ATO_FY2526.etpRate60Plus
-    : ATO_FY2526.etpRateUnder60;
-  const etpTax = etpUnderCap * concessionalRate + etpOverCap * ATO_FY2526.etpRateOverCap;
-  const netPayout = grossPayout - etpTax;
-
-  let status = 'tax-free';
-  if (config.smallBusiness && grossPayout === 0) {
-    status = 'exempt';
-  } else if (!config.smallBusiness && completeYears < 1 && grossPayout === 0) {
-    status = 'no-nes';
-  } else if (etpTaxable > 0) {
-    status = 'etp';
+    return {
+      kit: root.CalculatorKit,
+      descriptor: root.CalculatorDescriptor
+    };
   }
 
-  return {
-    config,
-    completeYears,
-    nesWeeks,
-    effectiveWeeklyPay,
-    effectiveAnnualPay,
-    nesGross,
-    grossPayout,
-    taxFreeLimit,
-    taxFreePortion,
-    etpTaxable,
-    etpUnderCap,
-    etpOverCap,
-    concessionalRate,
-    etpTax,
-    netPayout,
-    status
-  };
-}
+  const { kit, descriptor } = resolveDeps();
+  if (!kit || !descriptor) {
+    throw new Error('au-redundancy-pay requires calc-kit.js and calc-descriptor.js before calc.js');
+  }
 
-if (typeof module !== 'undefined') {
-  module.exports = {
+  const engine = kit.createCalculatorEngine(descriptor);
+
+  const LAW_META = Object.freeze({
+    region: descriptor.LAW_META.region,
+    taxYear: descriptor.LAW_META.taxYear,
+    effectiveFrom: descriptor.LAW_META.effectiveFrom,
+    effectiveTo: descriptor.LAW_META.effectiveTo,
+    reviewDue: descriptor.LAW_META.reviewDue,
+    authority: descriptor.LAW_META.authority,
+    officialUrl: descriptor.LAW_META.officialUrl,
+    timeZone: descriptor.LAW_META.timeZone
+  });
+
+  const TAX_YEAR_DATES = Object.freeze({
+    '2025-26': '2026-06-30',
+    '2026-27': '2026-07-01'
+  });
+
+  function isLawReviewDue(now = new Date()) {
+    return kit.checkLawReviewDue(LAW_META, now).due;
+  }
+
+  function buildParamsView(paramSet) {
+    return Object.freeze({
+      baseAmount: Number(paramSet.taxFreeBaseCents) / 100,
+      perYearAmount: Number(paramSet.taxFreePerYearCents) / 100,
+      etpCap: Number(paramSet.etpCapCents) / 100,
+      etpRateUnder60: Number(paramSet.etpRateUnder60Bps) / 10000,
+      etpRate60Plus: Number(paramSet.etpRate60PlusBps) / 10000,
+      etpRateOverCap: Number(paramSet.etpRateOverCapBps) / 10000
+    });
+  }
+
+  const ATO_FY2526 = buildParamsView(descriptor.params.auFy2526);
+  const ATO_FY2627 = buildParamsView(descriptor.params.auFy2627);
+
+  const NES_SCHEDULE = Object.freeze(
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(y => Object.freeze({
+      minYears: y,
+      label: y === 10 ? '10+' : y + 'y',
+      weeks: Number(descriptor.params.auFy2627.nesWeeksByYear[String(y)].weeks)
+    }))
+  );
+
+  function clampNumber(value, min, max, fallback) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  }
+
+  function normalizeTaxYear(rawYear) {
+    return rawYear === '2025-26' ? '2025-26' : '2026-27';
+  }
+
+  function normalizeConfig(raw = {}) {
+    const years = Math.floor(clampNumber(raw.years, 0, 40, 5));
+    const payMode = raw.payMode === 'weekly' ? 'weekly' : 'annual';
+    const annualPay = Math.round(clampNumber(raw.annualPay, 10000, 1000000, 95000) * 100) / 100;
+    const weeklyPay = Math.round(clampNumber(raw.weeklyPay, 200, 20000, Math.round(annualPay / 52)) * 100) / 100;
+    const extraSeverance = Math.round(clampNumber(raw.extraSeverance, 0, 1000000, 0) * 100) / 100;
+    const smallBusiness = Boolean(raw.smallBusiness);
+    const ageBand = raw.ageBand === '60plus' ? '60plus' : 'under60';
+    const taxYear = normalizeTaxYear(raw.taxYear);
+    return {
+      schemaVersion: 1,
+      taxYear,
+      years,
+      payMode,
+      annualPay,
+      weeklyPay,
+      extraSeverance,
+      smallBusiness,
+      ageBand
+    };
+  }
+
+  function evalRaw(rawInputs = {}, evaluationDate) {
+    return engine.evaluate(rawInputs, evaluationDate ? { evaluationDate } : {});
+  }
+
+  function numOrZero(minor) {
+    return Number(minor) / 100;
+  }
+
+  function calculateRedundancy(rawConfig = {}, options = {}) {
+    const taxYear = normalizeTaxYear(rawConfig.taxYear);
+    const evaluationDate = options.evaluationDate || rawConfig.evaluationDate || TAX_YEAR_DATES[taxYear];
+    const strict = Boolean(options.strict);
+
+    const payload = strict
+      ? {
+          smallBusiness: Boolean(rawConfig.smallBusiness),
+          years: rawConfig.years === undefined ? '5' : String(rawConfig.years),
+          payMode: rawConfig.payMode === 'weekly' ? 'weekly' : 'annual',
+          annualPay: rawConfig.annualPay === undefined ? '95000' : String(rawConfig.annualPay),
+          weeklyPay: rawConfig.weeklyPay === undefined ? '1827' : String(rawConfig.weeklyPay),
+          extraSeverance: rawConfig.extraSeverance === undefined ? '0' : String(rawConfig.extraSeverance),
+          ageBand: rawConfig.ageBand === '60plus' ? '60plus' : 'under60'
+        }
+      : (() => {
+          const cfg = normalizeConfig(rawConfig);
+          return {
+            smallBusiness: cfg.smallBusiness,
+            years: String(cfg.years),
+            payMode: cfg.payMode,
+            annualPay: String(cfg.annualPay),
+            weeklyPay: String(cfg.weeklyPay),
+            extraSeverance: String(cfg.extraSeverance),
+            ageBand: cfg.ageBand
+          };
+        })();
+
+    const evalRes = evalRaw(payload, evaluationDate);
+    const resolvedTaxYear = evalRes.ruleSetId === 'au-fy2025-26' ? '2025-26' : '2026-27';
+
+    if (!evalRes.actionsAllowed || !evalRes.snapshot) {
+      return {
+        valid: false,
+        errorField: evalRes.errorField,
+        reason: evalRes.reason,
+        taxYear: resolvedTaxYear,
+        ruleSetId: evalRes.ruleSetId,
+        evaluationDate: evalRes.evaluationDate,
+        config: strict ? null : normalizeConfig(rawConfig),
+        snapshot: null
+      };
+    }
+
+    const out = evalRes.snapshot.outputs;
+    const config = strict ? {
+      schemaVersion: 1,
+      taxYear: resolvedTaxYear,
+      years: Number(out.completedYears),
+      payMode: payload.payMode,
+      annualPay: numOrZero(kit.parseFieldInput(descriptor.inputs[3], payload.annualPay, descriptor.format).value),
+      weeklyPay: numOrZero(kit.parseFieldInput(descriptor.inputs[4], payload.weeklyPay, descriptor.format).value),
+      extraSeverance: numOrZero(kit.parseFieldInput(descriptor.inputs[5], payload.extraSeverance, descriptor.format).value),
+      smallBusiness: payload.smallBusiness,
+      ageBand: payload.ageBand
+    } : normalizeConfig({ ...rawConfig, taxYear: resolvedTaxYear });
+
+    return {
+      valid: true,
+      errorField: null,
+      reason: null,
+      taxYear: resolvedTaxYear,
+      ruleSetId: evalRes.ruleSetId,
+      evaluationDate: evalRes.evaluationDate,
+      config,
+      completeYears: Number(out.completedYears),
+      nesWeeks: Number(out.nesWeeks),
+      effectiveWeeklyPay: numOrZero(out.effectiveWeeklyPay),
+      effectiveAnnualPay: numOrZero(out.effectiveAnnualPay),
+      nesGross: numOrZero(out.nesGross),
+      grossPayout: numOrZero(out.grossPayout),
+      taxFreeLimit: numOrZero(out.taxFreeLimit),
+      taxFreePortion: numOrZero(out.taxFreePortion),
+      etpTaxable: numOrZero(out.etpTaxable),
+      etpUnderCap: numOrZero(out.etpUnderCap),
+      etpOverCap: numOrZero(out.etpOverCap),
+      etpCap: numOrZero(out.etpCap),
+      concessionalRate: Number(out.concessionalRateBps) / 10000,
+      etpTax: numOrZero(out.etpTax),
+      netPayout: numOrZero(out.netPayout),
+      status: out.statusCode,
+      outputsMinor: Object.freeze({
+        grossPayout: out.grossPayout.toString(),
+        taxFreeLimit: out.taxFreeLimit.toString(),
+        taxFreePortion: out.taxFreePortion.toString(),
+        etpTaxable: out.etpTaxable.toString(),
+        etpUnderCap: out.etpUnderCap.toString(),
+        etpOverCap: out.etpOverCap.toString(),
+        etpCap: out.etpCap.toString(),
+        etpTax: out.etpTax.toString(),
+        netPayout: out.netPayout.toString()
+      }),
+      snapshot: evalRes.snapshot
+    };
+  }
+
+  function nesRedundancyWeeks(years, smallBusiness = false) {
+    return calculateRedundancy({ years, smallBusiness }).nesWeeks;
+  }
+
+  function genuineRedundancyTaxFreeLimit(years, taxYear = '2026-27') {
+    return calculateRedundancy({ years, taxYear }).taxFreeLimit;
+  }
+
+  const api = {
+    LAW_META,
+    TAX_YEAR_DATES,
+    isLawReviewDue,
     NES_SCHEDULE,
     ATO_FY2526,
+    ATO_FY2627,
     normalizeConfig,
     nesRedundancyWeeks,
     genuineRedundancyTaxFreeLimit,
     calculateRedundancy
   };
-}
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  } else {
+    Object.assign(root, api);
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);

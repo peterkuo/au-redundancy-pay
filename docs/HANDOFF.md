@@ -58,3 +58,28 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs au-redundancy-pay
 - **公關佇列**：已透過 `publish-app.mjs au-redundancy-pay --sync --queue` 投遞至 `webApps` 待合批收錄。
 
 - 2026-12-27 (v002): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
+
+## v003 R0 雙核與 `calculator-kit` L1 同位取代完成（2026-12-31）
+
+- **版本**：`v003 · Beta`（`origin/main` 基準為 `v002`）
+- **R274 法規書**：[docs/LAW-SPEC.md](LAW-SPEC.md) 已通過獨立雙核並標記為 **`R0-VERIFIED`**（`check-law-spec.mjs au-redundancy-pay --require-r0-verified`：0 error / 0 warn，3 筆官方來源 S1–S3、6 筆獨立手算算例、4 列核實紀錄）。
+- **`calculator-kit` 換代架構（L1 純 JSON 描述檔，零功能閹割）**：
+  - 單一真相來源：`tools/calculator-kit/descriptor.json`（雙規則集 `au-fy2026-27` 現行 + `au-fy2025-26` 歷史）與獨立 `tools/oracles/index.json`（11 筆案例＋7 項 R230 探針）。
+  - 編譯鎖版產物：`calc-kit.js`、`calc-descriptor.js`、`tools/calculator-kit/calculator-kit.lock.json`、`tools/calculator-kit/runtime/*.mjs`、`tools/batch-profile.json`、`tools/batch-probes.mjs`（`engineVersion 1.1.0` / `uiVersion 1.2.0` / `compilerVersion 1.1.0`，零 `webapp-kit` 執行期依賴）。
+  - `calc.js` 轉為薄轉接層保留既有匯出 API 與 `LAW_META`；`sw.js` 已納入 `calc-kit.js` 與 `calc-descriptor.js`；`offline.html` 已重建同步。
+- **關鍵修正（Parity Matrix）**：
+  - **`AU-REDUNDANCY-PAY-P0-001`（corrected vs v002 / preserved）**：`years`（`decimal`, `scale: 4`）於 BigInt DAG 內強制 `FLOOR`，`0.49/0.5/0.99 → 0`、`1.5 → 1`（4 週）、`9.99 → 9`（16 週）、`10 → 10`（12 週），UI 即時顯示「`X yrs entered → Y completed yr(s) used (floor)`」。
+  - **`OUTDATED_YEAR`（HIGH, corrected）**：預設切換為 **FY 2026–27**（`$13,598 + $6,801 × 完整年資`、Life-benefit ETP 上限 `$270,000`、`reviewDue: 2027-06-01`），並保留 **FY 2025–26**（`$13,100 + $6,552`、上限 `$260,000`）切換鈕供歷史追溯。
+  - **無效輸入撤回（improved）**：空值、負數、非數字、超 precision/範圍改為顯示 `—`、停用 `Copy summary` 並呈現明確錯誤訊息；保留既有儲存鍵 `au-redundancy-pay.state.v1` 無損升級與雙向回退相容。
+  - **桌機雙欄一屏＋手機 KPI→控制→圖表順序（improved）**：`1280×800` `scrollHeight: 800`（零捲動）、`390×844` `<header>` 44px、零小於 44px 按鈕。
+- **Stage 3 驗收結果（全綠）**：
+  - `node tools/check-law-spec.mjs au-redundancy-pay --require-r0-verified`：PASS（`R0-VERIFIED`）
+  - `node tools/prepare-preview.mjs`：`Preview v003`
+  - `node --test tools/verify.mjs`：**22/22 PASS**
+  - `node tools/verify-calc-app.mjs au-redundancy-pay --require-law-spec --smoke`：**PASS**（11/11 Oracles、7/7 R230 checks、`stability-lint --strict` 0 error / 0 warn、`stability-smoke` 8/8 gates）
+  - 三方對拍（舊版 `origin/main:calc.js` × 新版 `calculator-kit` × 獨立 BigInt Reference）：**2,011/2,011** 雙年度精確一致、2,011/2,011 性質不變量通過、204 筆小數年資精準重現舊版 P0 四捨五入缺陷、1,807 筆整數年資確認舊版 `≤1` 分錢浮點差與 `OUTDATED_YEAR` 修正
+  - 突變測試：**6/6 攔截**
+  - 儲存遷移與雙向回退演練（`au-redundancy-pay.state.v1`）：**PASS**
+  - 獨立評審團 2.1 雙端截圖盲評：**92 / 100（0 P0 / 0 P1，3 P2）**；已加修全數 3 項 P2（`#nesChart` 鍵盤無障礙與放大字級、`.byline` 對比提升至 `5.39:1`、`#undoBtn`/滑桿 `44px`、群組 `aria-label` 與輸入框 `size="1"`），並複跑硬防線與雙端截圖確認通過。
+- **未決事項**：無（待未來摘 `Beta` 轉正前再依 `PERSONA-QA.md` 補實機檢查）。
+- **發布紀錄**：本輪已完成 `git commit`、`git push origin main` 並執行 `publish-app.mjs au-redundancy-pay --sync --queue` 投遞 `directory-queue`。

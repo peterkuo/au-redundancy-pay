@@ -1,0 +1,59 @@
+{
+  "version": "1.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "AU-REDUNDANCY-PAY-AMOUNT-001: AUD money inputs (2 dp, non-negative, comma thousands, max A$1,000,000.00)",
+      "regional": true
+    },
+    "yearsField": {
+      "kind": "field",
+      "basis": "AU-REDUNDANCY-PAY-P0-001: Service years reject invalid/negative/overflow and floor fractional years",
+      "regional": true
+    },
+    "extraSeveranceField": {
+      "kind": "field",
+      "basis": "AU-REDUNDANCY-PAY-FIELD-EXTRA: Optional severance rejects negative/excess-precision/overflow and recovers cleanly",
+      "regional": true
+    },
+    "partialYearFloor0to1": {
+      "kind": "boundary",
+      "basis": "AU-REDUNDANCY-PAY-P0-001: 0.99 yrs stays 0 wks; 1.0 and 1.5 stay 4 wks",
+      "regional": true
+    },
+    "cliffYear9to10": {
+      "kind": "boundary",
+      "basis": "AU-REDUNDANCY-PAY-CLIFF-10Y: Fair Work NES drops from 16 wks at 9.99 yrs to 12 wks at 10 yrs",
+      "regional": true
+    },
+    "taxYearBoundary": {
+      "kind": "boundary",
+      "basis": "AU-REDUNDANCY-PAY-FY-SWITCH: 2026-06-30 uses FY 2025-26 ($45,860), 2026-07-01 uses FY 2026-27 ($47,603)",
+      "regional": true
+    },
+    "etpCapBoundary": {
+      "kind": "boundary",
+      "basis": "AU-REDUNDANCY-PAY-ETP-CAP-270K: Rate jumps from 32% to 47% above A$270,000 taxable ETP in FY 2026-27",
+      "regional": true
+    }
+  }
+}
